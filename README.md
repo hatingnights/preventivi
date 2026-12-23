@@ -46,7 +46,7 @@
 
 | | |
 |---|---|
-| **💸 Gratis davvero** | Nessun piano a pagamento e nessun limite di documenti. Il codice è aperto. |
+| **💸 Gratis davvero** | Nessun piano a pagamento e nessuna pubblicità. Il codice è aperto. |
 | **🔒 I dati restano tuoi** | Quello che scrivi rimane nel tuo browser: non c'è un database che lo riceva. |
 | **🤝 Dal sì alla fattura** | Il preventivo accettato diventa fattura con un clic, con scadenza e stato del pagamento. |
 | **🧾 XML per lo SdI** | Il file della fattura elettronica, con l'elenco di quello che manca prima di scaricarlo. |
