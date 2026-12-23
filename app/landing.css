@@ -1,0 +1,202 @@
+.landing { --display-font: var(--display), system-ui, sans-serif; }
+.landing h1, .landing h2, .landing h3, .landing .brand { font-family: var(--display-font); }
+.landing section, .landing .film { scroll-margin-top: 80px; }
+
+/* ---- top bar: a floating pill ---- */
+
+.landing .top {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 22px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 999px;
+  background: rgb(20 18 16 / 0.45);
+  backdrop-filter: blur(14px);
+  translate: -50% 0;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.landing .top.solid { background: rgb(20 18 16 / 0.86); box-shadow: 0 14px 40px rgb(0 0 0 / 0.45); }
+.landing .top nav { display: flex; gap: 22px; font-size: 14px; }
+.landing .top nav a { color: var(--muted); transition: color 0.2s; }
+.landing .top nav a:hover { color: var(--ink); }
+
+/* ---- the film ---- */
+
+.landing .film { position: relative; height: 620vh; }
+.landing .film-view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.landing .film-view > div:first-child:not(.caption), .landing .film-canvas { position: absolute; inset: 0; }
+.landing .film-loading { position: absolute; inset: 0; background: radial-gradient(40% 40% at 65% 50%, rgb(249 115 22 / 0.18), transparent 70%); }
+.landing .caption { position: absolute; z-index: 2; max-width: min(560px, 44vw); text-shadow: 0 0 18px rgb(13 12 11 / 0.9), 0 0 40px rgb(13 12 11 / 0.8); }
+.landing .caption.left { left: clamp(20px, 6vw, 100px); top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+.landing .caption.right { right: clamp(48px, 7vw, 120px); top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; max-width: min(460px, 40vw); }
+.landing .caption.bottom { left: 0; right: 0; bottom: 5vh; max-width: none; text-align: center; }
+.landing .caption.bottom .actions { justify-content: center; margin-top: 18px; }
+.landing .hero-caption { max-width: min(680px, 46vw); }
+.landing .eyebrow, .landing .step { color: var(--accent-soft); font-size: 13px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.landing h1 { margin: 20px 0 24px; font-size: clamp(46px, 6.6vw, 112px); font-weight: 800; line-height: 0.94; letter-spacing: -0.035em; }
+.landing .word { display: inline-block; perspective: 600px; }
+.landing .word > span { display: inline-block; transform-origin: bottom; }
+.landing h1 .accent {
+  background: linear-gradient(100deg, #f97316, #ffd2a8 45%, #f97316);
+  background-size: 220% 100%;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  animation: shine 5s linear infinite;
+}
+.landing h2 { margin: 14px 0 18px; font-size: clamp(36px, 5.6vw, 84px); font-weight: 800; line-height: 0.98; letter-spacing: -0.03em; }
+.landing .caption h2 { font-size: clamp(34px, 4.6vw, 72px); }
+.landing .caption.bottom h2 { font-size: clamp(48px, 8vw, 120px); margin: 0; }
+.landing .lead { max-width: 30em; color: #cfc9c0; font-size: clamp(16px, 1.5vw, 20px); }
+.landing .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.landing .caption .button { text-shadow: none; }
+.landing .rail { position: absolute; z-index: 3; top: 50%; right: 14px; display: flex; flex-direction: column; gap: 6px; translate: 0 -50%; }
+.landing .rail button { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 5px; border: 0; background: none; color: var(--muted); font-size: 12px; }
+.landing .rail span { opacity: 0; translate: 8px 0; transition: opacity 0.25s, translate 0.25s; }
+.landing .rail button:hover span, .landing .rail button:focus-visible span { opacity: 1; translate: 0 0; }
+.landing .rail i { width: 8px; height: 8px; border-radius: 999px; background: #57534e; transition: height 0.3s, background 0.3s; }
+.landing .rail button.on i { height: 28px; background: var(--accent); }
+.landing .scroll-hint { position: absolute; z-index: 2; bottom: 18px; left: 50%; display: flex; flex-direction: column; align-items: center; color: var(--muted); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; translate: -50% 0; pointer-events: none; }
+.landing .scroll-hint i { font-style: normal; color: var(--accent); font-size: 18px; }
+.landing .film-bar { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #ea580c, #fdba74); transform-origin: left; }
+
+/* ---- sliding words ---- */
+
+.landing .marquee { padding: 46px 0; overflow: hidden; border-block: 1px solid var(--line); background: #100e0c; }
+.landing .track { overflow: hidden; white-space: nowrap; }
+.landing .track > div { display: inline-flex; will-change: transform; }
+.landing .track span { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; font-family: var(--display-font); font-size: clamp(44px, 8vw, 118px); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1.5px #57514a; }
+.landing .track span.hot { color: var(--accent); -webkit-text-stroke: 0; }
+.landing .track i { font-size: 0.34em; font-style: normal; color: var(--accent); -webkit-text-stroke: 0; }
+
+/* ---- blocks ---- */
+
+.landing .block { max-width: 1240px; margin: 0 auto; padding: 130px clamp(16px, 4vw, 40px) 40px; }
+.landing .block-head { margin-bottom: 46px; }
+.landing .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.landing .card {
+  position: relative;
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: linear-gradient(165deg, #1c1915, #121010 70%);
+}
+.landing .card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(249 115 22 / 0.16), transparent 60%); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.landing .card:hover::before { opacity: 1; }
+.landing .card:hover { border-color: rgb(249 115 22 / 0.55); }
+.landing .card.tall { grid-row: span 2; }
+.landing .card.full { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; column-gap: 30px; align-content: center; }
+.landing .card.full .demo { grid-row: span 2; }
+.landing .card.full h3 { align-self: end; }
+.landing .card h3 { margin: 22px 0 6px; font-size: 26px; letter-spacing: -0.02em; }
+.landing .card p { color: var(--muted); font-size: 15px; }
+.landing .demo { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 190px; }
+.landing .mini-sheet { width: min(440px, 100%); padding: 28px; border-radius: 16px; background: #fbf9f5; color: #1c1917; box-shadow: 0 34px 60px rgb(0 0 0 / 0.55); transform: perspective(900px) rotateX(9deg) rotateZ(-2deg); }
+.landing .mini-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; border-bottom: 3px solid var(--accent); }
+.landing .mini-head b { font-family: var(--display-font); font-size: 24px; color: var(--accent); }
+.landing .mini-head span { color: #78716c; font-size: 13px; }
+.landing .mini-row { display: flex; justify-content: space-between; gap: 12px; min-height: 56px; align-items: center; border-bottom: 1px solid #e7e2da; font-size: 15px; }
+.landing .mini-row b { white-space: nowrap; }
+.landing .caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; background: var(--accent); vertical-align: text-bottom; animation: blink 0.8s steps(1) infinite; }
+.landing .mini-status { display: flex; flex-direction: column; gap: 10px; }
+.landing .pill { width: 190px; padding: 12px 20px; border-radius: 999px; font-weight: 700; }
+.landing .pill.bozza { background: #34302b; color: #e7e2da; }
+.landing .pill.inviato { background: #172554; color: #bfdbfe; }
+.landing .pill.accettato { background: #052e16; color: #bbf7d0; }
+.landing .mini-chart { display: flex; align-items: flex-end; gap: 10px; width: 100%; height: 170px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+.landing .mini-chart i { flex: 1; border-radius: 8px 8px 0 0; background: linear-gradient(#5b534b, #2d2925); }
+.landing .mini-chart i.last { background: linear-gradient(#fdba74, #ea580c); box-shadow: 0 0 34px rgb(249 115 22 / 0.55); }
+.landing .mini-styles { position: relative; width: 240px; height: 180px; perspective: 700px; }
+.landing .page { position: absolute; top: 8px; left: 66px; display: flex; flex-direction: column; gap: 9px; width: 112px; height: 158px; padding: 14px 12px; border-radius: 8px; background: #fbf9f5; box-shadow: 0 20px 36px rgb(0 0 0 / 0.55); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.landing .page b { display: block; width: 55%; height: 9px; border-radius: 4px; background: var(--tint); transition: background 0.5s; }
+.landing .page i { display: block; height: 5px; border-radius: 3px; background: #d9d4cc; }
+.landing .page em { display: block; width: 46%; height: 14px; margin: auto 0 0 auto; border-radius: 4px; background: var(--tint); transition: background 0.5s; }
+.landing .page.moderno { border-top: 9px solid var(--tint); transform: translateX(-62px) rotateY(24deg) rotateZ(-7deg); }
+.landing .page.classico { z-index: 1; transform: translateZ(46px); }
+.landing .page.classico b { align-self: center; }
+.landing .page.minimo { transform: translateX(62px) rotateY(-24deg) rotateZ(7deg); }
+.landing .card:hover .page.moderno { transform: translateX(-84px) rotateY(10deg) rotateZ(-12deg); }
+.landing .card:hover .page.minimo { transform: translateX(84px) rotateY(-10deg) rotateZ(12deg); }
+.landing .mini-list { width: 100%; max-width: 330px; min-height: 130px; }
+.landing .mini-input { min-height: 48px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 12px; background: #0f0d0b; }
+.landing .mini-option { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 14px 16px; border-radius: 12px; background: #fbf9f5; color: #1c1917; font-size: 14px; box-shadow: 0 18px 30px rgb(0 0 0 / 0.5); }
+.landing .mini-privacy { position: relative; display: grid; place-items: center; width: 190px; height: 190px; perspective: 600px; }
+.landing .mini-privacy i { position: absolute; inset: 40px; border: 2px solid var(--accent); border-radius: 50%; }
+.landing .mini-privacy span { display: block; color: var(--accent); font-size: 74px; filter: drop-shadow(0 0 22px rgb(249 115 22 / 0.7)); }
+
+/* ---- questions ---- */
+
+.landing .faq { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 40px; }
+.landing .faq .block-head { align-self: start; position: sticky; top: 110px; }
+.landing .faq details { border-bottom: 1px solid var(--line); }
+.landing .faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 0; cursor: pointer; font-size: 21px; font-weight: 650; list-style: none; }
+.landing .faq summary::-webkit-details-marker { display: none; }
+.landing .faq summary i { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--line); border-radius: 50%; color: var(--accent); font-style: normal; transition: rotate 0.3s, background 0.3s; }
+.landing .faq details[open] summary i { rotate: 45deg; background: rgb(249 115 22 / 0.18); }
+.landing .faq details p { padding: 0 50px 26px 0; color: var(--muted); animation: unfold 0.4s ease; }
+
+/* ---- closing ---- */
+
+.landing .closing { position: relative; display: flex; flex-direction: column; align-items: center; padding: 170px 20px 160px; overflow: hidden; text-align: center; background: radial-gradient(50% 70% at 50% 100%, rgb(249 115 22 / 0.3), transparent 70%); }
+.landing .closing h2 { font-size: clamp(44px, 9vw, 132px); margin-bottom: 40px; }
+.landing .closing em { color: var(--accent); font-style: normal; }
+.landing .orbit { position: absolute; top: 50%; left: 50%; width: 0; height: 0; perspective: 900px; }
+.landing .orbit i { position: absolute; width: min(760px, 90vw); height: min(760px, 90vw); border: 1px solid rgb(249 115 22 / 0.35); border-radius: 50%; translate: -50% -50%; animation: orbit 14s linear infinite; }
+.landing .orbit i::after { content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 26px 6px rgb(249 115 22 / 0.7); }
+.landing .orbit i:nth-child(2) { animation-duration: 19s; animation-direction: reverse; }
+.landing .orbit i:nth-child(3) { animation-duration: 26s; }
+.landing .closing > div:not(.orbit) { position: relative; }
+.landing .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 30px clamp(16px, 6vw, 90px); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.landing .foot .brand { margin-right: 12px; color: var(--ink); }
+@keyframes shine { to { background-position: -220% 0; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes unfold { from { opacity: 0; translate: 0 -10px; } }
+@keyframes orbit {
+  0% { transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg); }
+  100% { transform: rotateX(72deg) rotateY(-12deg) rotateZ(360deg); }
+}
+
+@media (max-width: 1000px) {
+  .landing .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing .card, .landing .card.tall { grid-column: span 2; grid-row: auto; }
+  .landing .faq { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .landing .faq .block-head { position: static; }
+}
+
+/* Portrait screens: the sheet sits above, the words below. */
+
+@media (max-width: 900px), (orientation: portrait) {
+  .landing .top nav { display: none; }
+  .landing .top { gap: 16px; }
+  .landing .caption, .landing .caption.left, .landing .caption.right, .landing .hero-caption {
+    left: 16px;
+    right: 16px;
+    top: auto;
+    bottom: 56px;
+    max-width: none;
+    justify-content: flex-end;
+    text-align: center;
+  }
+  .landing .caption .lead { margin-inline: auto; font-size: 15px; }
+  .landing .caption .actions { justify-content: center; margin-top: 16px; }
+  .landing h1 { margin: 10px 0 12px; font-size: clamp(38px, 11vw, 68px); }
+  .landing .caption h2 { font-size: clamp(30px, 8vw, 52px); margin: 8px 0 10px; }
+  .landing .hero-caption .ghost { display: none; }
+  .landing .rail { display: none; }
+  .landing .scroll-hint { bottom: 8px; font-size: 10px; }
+  .landing .card { padding: 18px; }
+  .landing .card.full { display: flex; }
+  .landing .mini-sheet { padding: 18px; }
+  .landing .faq summary { font-size: 18px; }
+}

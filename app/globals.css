@@ -1,0 +1,58 @@
+:root {
+  color-scheme: dark;
+  --bg: #0d0c0b;
+  --panel: #161412;
+  --raised: #1e1b18;
+  --ink: #f4f1ec;
+  --muted: #a8a29a;
+  --line: #2e2a26;
+  --accent: #f97316;
+  --accent-soft: #ffb375;
+  --danger: #ff8a80;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-x: clip;
+}
+
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+
+.brand { font-size: 21px; font-weight: 850; letter-spacing: -0.03em; }
+.brand span { color: var(--accent); }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #180b02;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgb(249 115 22 / 0.25);
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+}
+.button:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgb(249 115 22 / 0.4); }
+.button:active { transform: translateY(0); }
+.button.ghost { background: transparent; border-color: var(--line); color: var(--ink); box-shadow: none; }
+.button.ghost:hover { border-color: var(--accent); }
+.button.danger { background: transparent; border-color: var(--line); color: var(--danger); box-shadow: none; }
+.button.danger:hover { border-color: var(--danger); }
+.button.small { padding: 6px 13px; font-size: 13px; }
+.button.large { padding: 15px 28px; font-size: 17px; }
+.button:disabled { opacity: 0.6; cursor: progress; transform: none; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
