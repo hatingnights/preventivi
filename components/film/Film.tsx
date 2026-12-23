@@ -81,7 +81,7 @@ export function Film({ font }: { font: string }) {
               </Fragment>
             ))}
           </h1>
-          <p className="lead">Scrivi sul foglio, scarica il PDF e segui chi ha accettato. Tutto nel tuo browser.</p>
+          <p className="lead">Scrivi sul foglio, manda il PDF e quando dicono sì trasformalo in fattura. Tutto nel tuo browser.</p>
           <p className="actions">
             <Link className="button large" href="/app/editor/">Crea il tuo preventivo <span aria-hidden="true">→</span></Link>
             <Link className="button large ghost" href="/app/">Apri il gestionale</Link>
@@ -108,6 +108,7 @@ export function Film({ font }: { font: string }) {
 
         <Caption progress={scrollYProgress} at={[0.89, 0.93, 1]} show={[0, 1, 1]} place="bottom">
           <h2>Accettato.</h2>
+          <p className="lead">E con un clic diventa fattura.</p>
           <p className="actions">
             <Link className="button large" href="/app/editor/">Crea il preventivo <span aria-hidden="true">→</span></Link>
           </p>

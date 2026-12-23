@@ -9,6 +9,7 @@ import { Toast } from './ui';
 const LINKS = [
   ['/app/', '◧', 'Panoramica'],
   ['/app/preventivi/', '▤', 'Preventivi'],
+  ['/app/fatture/', '€', 'Fatture'],
   ['/app/clienti/', '☺', 'Clienti'],
   ['/app/listino/', '≡', 'Listino'],
   ['/app/impostazioni/', '⚙', 'La tua attività'],

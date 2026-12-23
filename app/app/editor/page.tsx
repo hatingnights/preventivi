@@ -4,30 +4,68 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Suspense, useState } from 'react';
-import { today } from '../../../components/files';
+import { downloadXml, today } from '../../../components/files';
 import { Sheet } from '../../../components/Sheet';
-import { update, useStore } from '../../../components/store';
+import { notify, update, useStore } from '../../../components/store';
 import { ConfirmButton, Loading, PageHead, PdfButton, StatusSelect } from '../../../components/ui';
-import { computeTotals, formatMoney } from '../../../lib/calc';
-import { COLORS, duplicateQuote, hasContent, newQuote, removeById, TEMPLATES, upsert } from '../../../lib/data';
-import type { Profile, Quote, State } from '../../../lib/types';
+import { computeTotals, formatMoney, percent } from '../../../lib/calc';
+import { COLORS, duplicateQuote, hasContent, invoiceFromQuote, newQuote, removeById, TEMPLATES, upsert } from '../../../lib/data';
+import type { DocKind, Profile, Quote, State } from '../../../lib/types';
+import { needsStamp, xmlProblems, ZERO_NATURES } from '../../../lib/xml';
 import './sheet.css';
 
 const TEMPLATE_LABEL = { moderno: 'Moderno', classico: 'Classico', minimo: 'Minimo' };
 
-function Editor({ state, id }: { state: State; id: string | null }) {
+// What the electronic invoice still needs, or the button that downloads it.
+function ElectronicInvoice({ invoice, profile, onChange }: { invoice: Quote; profile: Profile; onChange: (patch: Partial<Quote>) => void }) {
+  const problems = xmlProblems(invoice, profile);
+  const zeroLines = invoice.regime === 'ordinario'
+    && invoice.items.some((item) => !percent(item.vat) && (item.description.trim() || item.price));
+
+  return (
+    <fieldset>
+      <legend>Fattura elettronica</legend>
+      {zeroLines ? (
+        <label className="field">
+          <span>Natura delle voci con IVA 0%</span>
+          <select value={invoice.zeroNature} onChange={(event) => onChange({ zeroNature: event.target.value })}>
+            <option value="">Scegli…</option>
+            {Object.entries(ZERO_NATURES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+      ) : null}
+      {problems.length ? (
+        <>
+          <p className="muted">Per creare l’XML manca:</p>
+          <ul className="missing">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
+        </>
+      ) : (
+        <button type="button" className="button" onClick={() => { downloadXml(invoice, profile); notify('XML scaricato. Ora va inviato allo SdI.'); }}>
+          Scarica XML per lo SdI
+        </button>
+      )}
+      <p className="hint">La fattura vale solo quando l’XML passa dal Sistema di Interscambio: caricalo su “Fatture e Corrispettivi”, mandalo via PEC o usa un intermediario.</p>
+      {needsStamp(invoice) ? <p className="hint">C’è il bollo virtuale da 2 €: va poi versato con F24.</p> : null}
+    </fieldset>
+  );
+}
+
+function Editor({ state, id, kind }: { state: State; id: string | null; kind: DocKind }) {
   const router = useRouter();
-  const open = (wanted: string | null) => state.quotes.find((quote) => quote.id === wanted) ?? newQuote(state, today());
-  const [draft, setDraft] = useState<Quote>(() => open(id));
-  const [seen, setSeen] = useState(id);
-  if (id !== seen) {
-    setSeen(id);
-    if (id !== draft.id) setDraft(open(id));
+  const open = () => state.quotes.find((doc) => doc.id === id) ?? newQuote(state, today(), kind);
+  const [draft, setDraft] = useState<Quote>(open);
+  const address = `${id ?? ''}|${kind}`;
+  const [seen, setSeen] = useState(address);
+  if (address !== seen) {
+    setSeen(address);
+    if (id !== draft.id) setDraft(open());
   }
 
-  const kept = state.quotes.some((quote) => quote.id === draft.id);
+  const kept = state.quotes.some((doc) => doc.id === draft.id);
+  const invoice = draft.kind === 'fattura';
+  const totals = computeTotals(draft);
 
-  // A quote is saved as soon as it has something worth keeping.
+  // A document is saved as soon as it has something worth keeping.
   const change = (patch: Partial<Quote>) => {
     const next = { ...draft, ...patch, updatedAt: Date.now() };
     setDraft(next);
@@ -37,19 +75,21 @@ function Editor({ state, id }: { state: State; id: string | null }) {
   };
   const changeProfile = (patch: Partial<Profile>) => update((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
 
-  const duplicate = () => {
-    const copy = { ...duplicateQuote(state, draft, today()), updatedAt: Date.now() };
-    update((s) => ({ ...s, quotes: upsert(s.quotes, copy) }));
+  const openCopy = (copy: Quote, source?: Quote) => {
+    update((s) => {
+      const quotes = upsert(s.quotes, { ...copy, updatedAt: Date.now() });
+      return { ...s, quotes: source ? upsert(quotes, source) : quotes };
+    });
     router.push(`/app/editor/?id=${copy.id}`);
   };
   const remove = () => {
     update((s) => ({ ...s, quotes: removeById(s.quotes, draft.id) }));
-    router.push('/app/preventivi/');
+    router.push(invoice ? '/app/fatture/' : '/app/preventivi/');
   };
 
   return (
     <>
-      <PageHead title={`Preventivo ${draft.number}`}>
+      <PageHead title={`${invoice ? 'Fattura' : 'Preventivo'} ${draft.number}`}>
         <span className="saved">{kept ? '✓ Salvato' : 'Si salva appena scrivi'}</span>
       </PageHead>
 
@@ -68,16 +108,22 @@ function Editor({ state, id }: { state: State; id: string | null }) {
 
         <aside className="tools">
           <div className="amount-due">
-            <span>Totale</span>
-            <motion.strong key={computeTotals(draft).due} initial={{ scale: 1.25, color: '#f97316' }} animate={{ scale: 1, color: '#f4f1ec' }}>
-              {formatMoney(computeTotals(draft).due)}
+            <span>{invoice ? 'Da incassare' : 'Totale'}</span>
+            <motion.strong key={totals.due} initial={{ scale: 1.25, color: '#f97316' }} animate={{ scale: 1, color: '#f4f1ec' }}>
+              {formatMoney(totals.due)}
             </motion.strong>
           </div>
           <PdfButton quote={draft} profile={state.profile} className="button large" />
+          {!invoice && kept ? (
+            <button type="button" className="button ghost" onClick={() => openCopy(invoiceFromQuote(state, draft, today()), { ...draft, status: 'accettato', updatedAt: Date.now() })}>
+              Trasforma in fattura
+            </button>
+          ) : null}
+          {invoice ? <ElectronicInvoice invoice={draft} profile={state.profile} onChange={change} /> : null}
 
           <fieldset>
             <legend>Stato</legend>
-            <StatusSelect value={draft.status} onChange={(status) => change({ status })} />
+            <StatusSelect value={draft.status} kind={draft.kind} onChange={(status) => change({ status })} />
           </fieldset>
 
           <fieldset>
@@ -115,7 +161,7 @@ function Editor({ state, id }: { state: State; id: string | null }) {
 
           {kept ? (
             <div className="actions">
-              <button type="button" className="button small ghost" onClick={duplicate}>Duplica</button>
+              <button type="button" className="button small ghost" onClick={() => openCopy(duplicateQuote(state, draft, today()))}>Duplica</button>
               <ConfirmButton onConfirm={remove}>Elimina</ConfirmButton>
             </div>
           ) : null}
@@ -128,7 +174,7 @@ function Editor({ state, id }: { state: State; id: string | null }) {
 function Screen() {
   const state = useStore();
   const params = useSearchParams();
-  return state ? <Editor state={state} id={params.get('id')} /> : <Loading />;
+  return state ? <Editor state={state} id={params.get('id')} kind={params.get('tipo') === 'fattura' ? 'fattura' : 'preventivo'} /> : <Loading />;
 }
 
 export default function EditorPage() {

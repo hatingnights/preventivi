@@ -11,11 +11,19 @@ import type { Client } from '../../../lib/types';
 
 const FIELDS = [
   ['name', 'Nome o ragione sociale'],
-  ['address', 'Indirizzo'],
-  ['vatId', 'P.IVA / Codice fiscale'],
+  ['address', 'Via e numero'],
+  ['zip', 'CAP'],
+  ['province', 'Provincia'],
+  ['city', 'Comune'],
+  ['country', 'Nazione'],
+  ['vatId', 'Partita IVA'],
+  ['taxCode', 'Codice fiscale'],
+  ['sdiCode', 'Codice destinatario'],
+  ['pec', 'PEC'],
   ['email', 'Email'],
   ['phone', 'Telefono'],
 ] as const;
+const HALF = ['zip', 'province', 'city', 'country'];
 
 export default function Clients() {
   const state = useStore();
@@ -44,7 +52,7 @@ export default function Clients() {
             return (
               <motion.li key={client.id} layout className="panel" initial={{ opacity: 0, rotateY: -30 }} animate={{ opacity: 1, rotateY: 0 }} exit={{ opacity: 0, scale: 0.9 }} style={{ transformPerspective: 1000 }}>
                 {FIELDS.map(([key, label]) => (
-                  <label key={key} className="field">
+                  <label key={key} className={HALF.includes(key) ? 'field half' : 'field'}>
                     <span>{label}</span>
                     <input value={client[key]} onChange={(event) => save({ ...client, [key]: event.target.value })} />
                   </label>

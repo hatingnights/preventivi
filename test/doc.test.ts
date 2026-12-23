@@ -35,3 +35,20 @@ test('the flat-rate regime has one total and its legal note', () => {
   assert.deepEqual(doc.totals.map((row) => row.label), ['Totale']);
   assert.match(doc.legal, /190\/2014/);
 });
+
+test('an invoice shows its due date, how to pay and that the PDF is a courtesy copy', () => {
+  const invoice = describeQuote({ ...quote, kind: 'fattura', dueDate: '2027-01-22', regime: 'forfettario', discount: '' }, profile);
+  assert.equal(invoice.title, 'Fattura');
+  assert.equal(invoice.dueDate, '22/01/2027');
+  assert.equal(invoice.validUntil, '');
+  assert.equal(invoice.paymentMethod, 'Bonifico');
+  assert.match(invoice.notices.join(' '), /bollo/);
+  assert.match(invoice.notices.join(' '), /XML/);
+  assert.equal(describeQuote(quote, profile).title, 'Preventivo');
+  assert.deepEqual(describeQuote(quote, profile).notices, []);
+});
+
+test('addresses are written with postcode, town and province', () => {
+  const full = { ...profile, address: 'Via Roma 1', zip: '20100', city: 'Milano', province: 'mi', taxCode: 'abc' };
+  assert.deepEqual(describeQuote(quote, full).from, ['Via Roma 1', '20100 Milano (MI)', 'P.IVA / C.F. 123', 'C.F. ABC']);
+});

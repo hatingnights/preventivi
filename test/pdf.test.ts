@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { renderToBuffer } from '@react-pdf/renderer';
-import { emptyState, newQuote } from '../lib/data.ts';
+import { emptyParty, emptyState, newQuote } from '../lib/data.ts';
 import { describeQuote } from '../lib/doc.ts';
 import { quotePdf } from '../lib/pdf.ts';
 import type { Template } from '../lib/types.ts';
@@ -14,7 +14,7 @@ const items = Array.from({ length: 45 }, (_, i) => ({
 const profile = { ...emptyState().profile, name: 'Studio Prova', address: 'Via di Esempio 1\n00100 Roma', iban: 'IT00X0000000000000000000000' };
 const sample = (template: Template, count: number) => describeQuote({
   ...newQuote(emptyState(), '2026-12-23'), template, items: items.slice(0, count), subject: 'Prova',
-  client: { name: 'Cliente di prova', address: 'Piazza Finta 2', vatId: '', email: '', phone: '' },
+  client: { ...emptyParty(), name: 'Cliente di prova', address: 'Piazza Finta 2' },
   discount: '5', withholding: '20', payment: '50% alla conferma', notes: 'Nota finale.',
 }, profile);
 // "/Type /Page" exactly: "/Pages" and "/Pagination" are other things.
@@ -28,6 +28,13 @@ for (const template of ['moderno', 'classico', 'minimo'] as const) {
     assert.equal(pages(pdf), 1);
   });
 }
+
+test('an invoice renders a one page PDF', async () => {
+  const invoice = describeQuote({ ...newQuote(emptyState(), '2026-12-23', 'fattura'), items: items.slice(0, 3), regime: 'forfettario' }, profile);
+  const pdf = await renderToBuffer(quotePdf(invoice));
+  if (process.env.PDF_OUT) writeFileSync(`${process.env.PDF_OUT}/fattura.pdf`, pdf);
+  assert.equal(pages(pdf), 1);
+});
 
 test('a long quote flows onto more pages', async () => {
   const pdf = await renderToBuffer(quotePdf(sample('moderno', 45)));

@@ -1,15 +1,19 @@
 // What a quote says, ready to be drawn. The sheet on screen and the PDF both read this,
 // so the two always show the same lines and figures.
 import { addDays, computeTotals, formatDate, formatMoney, parseNumber, percent, toCents } from './calc.ts';
-import type { Profile, Quote } from './types.ts';
+import type { Party, Profile, Quote } from './types.ts';
+import { needsStamp, PAYMENT_METHODS } from './xml.ts';
 
 export const LEGAL_FLAT = 'Operazione in franchigia da IVA ai sensi dell’art. 1, commi 54-89, Legge n. 190/2014. '
   + 'Compenso non soggetto a ritenuta d’acconto ai sensi dell’art. 1, comma 67, della stessa legge.';
 
 const rate = (value: unknown) => percent(value).toLocaleString('it-IT');
-const contactLines = (party: { address: string; vatId: string; email: string; phone: string }) => [
+const contactLines = (party: Party) => [
   party.address,
+  [party.zip, party.city, party.province && `(${party.province.toUpperCase()})`].filter(Boolean).join(' '),
+  party.country && party.country.toUpperCase() !== 'IT' ? party.country.toUpperCase() : '',
   party.vatId && `P.IVA / C.F. ${party.vatId}`,
+  party.taxCode && `C.F. ${party.taxCode.toUpperCase()}`,
   [party.email, party.phone].filter(Boolean).join(' · '),
 ].filter(Boolean);
 
@@ -52,10 +56,21 @@ export function describeQuote(quote: Quote, profile: Profile) {
     }];
   });
 
+  const invoice = quote.kind === 'fattura';
+  const notices = invoice ? [
+    needsStamp(quote) ? 'Imposta di bollo di 2,00 € assolta in modo virtuale.' : '',
+    'Copia di cortesia: la fattura valida ai fini fiscali è il file XML trasmesso al Sistema di Interscambio.',
+  ].filter(Boolean) : [];
+
   return {
+    title: invoice ? 'Fattura' : 'Preventivo',
     number: quote.number,
     date: formatDate(quote.date),
-    validUntil: days ? formatDate(addDays(quote.date, days)) : '',
+    validUntil: !invoice && days ? formatDate(addDays(quote.date, days)) : '',
+    dueDate: invoice ? formatDate(quote.dueDate) : '',
+    paymentMethod: invoice ? PAYMENT_METHODS[quote.paymentMethod] ?? '' : '',
+    notices,
+    signature: !invoice,
     logo: profile.logo,
     fromName: profile.name,
     from: contactLines(profile),

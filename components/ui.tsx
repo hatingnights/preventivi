@@ -5,19 +5,23 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { STATUSES } from '../lib/data';
-import type { Status } from '../lib/types';
+import type { DocKind, Status } from '../lib/types';
 import { downloadPdf, readLogo } from './files';
 import { notify, useNotice } from './store';
 import type { Profile, Quote } from '../lib/types';
 
-export const STATUS_LABEL: Record<Status, string> = {
-  bozza: 'Bozza', inviato: 'Inviato', accettato: 'Accettato', rifiutato: 'Rifiutato',
-};
+export const statusLabel = (status: Status, kind: DocKind) => ({
+  bozza: 'Bozza',
+  inviato: kind === 'fattura' ? 'Inviata' : 'Inviato',
+  accettato: 'Accettato',
+  rifiutato: 'Rifiutato',
+  pagato: 'Pagata',
+})[status];
 
-export function StatusSelect({ value, onChange }: { value: Status; onChange: (status: Status) => void }) {
+export function StatusSelect({ value, kind, onChange }: { value: Status; kind: DocKind; onChange: (status: Status) => void }) {
   return (
-    <select className={`status ${value}`} aria-label="Stato del preventivo" value={value} onChange={(event) => onChange(event.target.value as Status)}>
-      {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}
+    <select className={`status ${value}`} aria-label="Stato" value={value} onChange={(event) => onChange(event.target.value as Status)}>
+      {STATUSES[kind].map((status) => <option key={status} value={status}>{statusLabel(status, kind)}</option>)}
     </select>
   );
 }

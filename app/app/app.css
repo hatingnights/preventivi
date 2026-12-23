@@ -42,7 +42,7 @@
 .panel h2 { margin-bottom: 12px; font-size: 18px; }
 
 .rows { list-style: none; }
-.rows a { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto 120px; align-items: center; gap: 12px; padding: 12px 8px; border-top: 1px solid var(--line); border-radius: 8px; transition: background 0.2s, transform 0.2s; }
+.rows a { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto 120px; align-items: center; gap: 12px; padding: 12px 8px; border-top: 1px solid var(--line); border-radius: 8px; transition: background 0.2s, transform 0.2s; }
 .rows a:hover { background: var(--raised); transform: translateX(4px); }
 .rows b { text-align: right; }
 .number { color: var(--muted); font-size: 13px; }
@@ -56,6 +56,13 @@
 .inviato { background: #172554; color: #bfdbfe; }
 .accettato { background: #052e16; color: #bbf7d0; }
 .rifiutato { background: #450a0a; color: #fecaca; }
+.pagato { background: #052e16; color: #bbf7d0; }
+.scaduta { background: #7c2d12; color: #fed7aa; font-style: normal; }
+.who small .scaduta { margin-left: 8px; }
+.stat small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.missing { margin: 6px 0; padding-left: 18px; color: var(--accent-soft); font-size: 13px; }
+.hint { margin-top: 8px; color: var(--muted); font-size: 12px; }
+.tools .field select, .tools fieldset .button, .tools > .button { width: 100%; }
 
 .empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 34px 12px; color: var(--muted); text-align: center; list-style: none; }
 .empty p { width: 100%; }
@@ -83,7 +90,10 @@
 .quote-card > b { text-align: right; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
-.grid-cards .panel { margin: 0; }
+.grid-cards .panel { display: flex; flex-wrap: wrap; align-content: start; column-gap: 10px; margin: 0; }
+.grid-cards .field { width: 100%; }
+.grid-cards .field.half { width: calc(50% - 5px); }
+.grid-cards footer { width: 100%; }
 .grid-cards footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: var(--muted); }
 
 .field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; min-width: 0; }
@@ -114,6 +124,8 @@
 @media (max-width: 1100px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quote-card { grid-template-columns: minmax(0, 1fr) auto; }
+  /* The buttons get a row of their own, so the name keeps its width. */
+  .quote-card .actions { grid-column: 1 / -1; }
 }
 
 @media (max-width: 760px) {

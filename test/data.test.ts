@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  duplicateQuote, emptyState, hasContent, makeBackup, mergeStates, newQuote, normalizeState, parseBackup,
+  duplicateQuote, emptyState, hasContent, invoiceFromQuote, makeBackup, mergeStates, newQuote, normalizeState, parseBackup,
   removeById, stats, suggest, upsert,
 } from '../lib/data.ts';
 import type { Quote, State } from '../lib/types.ts';
@@ -93,9 +93,9 @@ test('importing adds and updates, without emptying the profile', () => {
 test('figures for the dashboard', () => {
   const base = newQuote(emptyState(), TODAY);
   const make = (price: string, status: Quote['status']) => priced({ ...base, id: status + price }, price, { status });
-  const figures = stats([make('100', 'accettato'), make('200', 'accettato'), make('50', 'inviato'), make('10', 'rifiutato'), make('1', 'bozza')]);
-  assert.deepEqual(figures, { accepted: 36600, pending: 6100, drafts: 1, rate: 67 });
-  assert.equal(stats([]).rate, null);
+  const figures = stats([make('100', 'accettato'), make('200', 'accettato'), make('50', 'inviato'), make('10', 'rifiutato'), make('1', 'bozza')], TODAY);
+  assert.deepEqual(figures, { accepted: 36600, pending: 6100, drafts: 1, rate: 67, paid: 0, toCollect: 0, overdue: 0 });
+  assert.equal(stats([], TODAY).rate, null);
 });
 
 test('suggestions match part of a name, whatever the case', () => {
@@ -103,4 +103,30 @@ test('suggestions match part of a name, whatever the case', () => {
   assert.deepEqual(suggest(clients, 'cent', (c) => c.name).map((c) => c.id), ['1']);
   assert.deepEqual(suggest(clients, 'Studio Verdi', (c) => c.name), []);
   assert.deepEqual(suggest(clients, '  ', (c) => c.name), []);
+});
+
+test('invoices have their own numbering and are due in 30 days', () => {
+  const state = withQuotes({ ...newQuote(emptyState(), TODAY), number: '2026/009' });
+  const invoice = newQuote(state, TODAY, 'fattura');
+  assert.deepEqual([invoice.kind, invoice.number, invoice.status, invoice.dueDate, invoice.paymentMethod], ['fattura', '2026/001', 'bozza', '2027-01-22', 'MP05']);
+});
+
+test('a quote becomes an invoice with the same lines', () => {
+  const quote = priced(newQuote(emptyState(), '2026-11-01'), '100', { status: 'inviato', subject: 'Sito' });
+  const invoice = invoiceFromQuote(withQuotes(quote), quote, TODAY);
+  assert.notEqual(invoice.id, quote.id);
+  assert.deepEqual([invoice.kind, invoice.number, invoice.date, invoice.status, invoice.subject, invoice.items[0].price], ['fattura', '2026/001', TODAY, 'bozza', 'Sito', '100']);
+  assert.equal(quote.kind, 'preventivo');
+});
+
+test('each kind of document has its own statuses', () => {
+  const state = normalizeState({ quotes: [{ kind: 'fattura', status: 'accettato' }, { kind: 'preventivo', status: 'pagato' }, { kind: 'fattura', status: 'pagato' }] });
+  assert.deepEqual(state.quotes.map((doc) => doc.status), ['bozza', 'bozza', 'pagato']);
+});
+
+test('figures for invoices: collected, to collect and overdue', () => {
+  const base = newQuote(emptyState(), TODAY, 'fattura');
+  const make = (price: string, status: Quote['status'], dueDate: string) => priced({ ...base, id: status + price, dueDate }, price, { status });
+  const figures = stats([make('100', 'pagato', '2026-01-01'), make('200', 'inviato', '2026-12-01'), make('50', 'inviato', '2027-03-01'), make('1', 'bozza', '2026-01-01')], TODAY);
+  assert.deepEqual([figures.paid, figures.toCollect, figures.overdue, figures.accepted], [12200, 30500, 1, 0]);
 });

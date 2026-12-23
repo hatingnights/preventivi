@@ -11,7 +11,8 @@ const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--display' 
 const QUESTIONS = [
   ['È davvero gratis?', 'Sì. Non ci sono piani a pagamento né registrazione, e il codice è pubblicato con licenza MIT.'],
   ['Dove finiscono i miei dati?', 'Nella memoria del browser che stai usando. Se cancelli i dati di navigazione li perdi, quindi ogni tanto esporta un backup.'],
-  ['Il preventivo vale come fattura?', 'No, non è un documento fiscale. Per IVA, ritenute e diciture chiedi conferma al tuo commercialista.'],
+  ['La fattura che creo qui è valida?', 'Il sito genera il file XML nel formato dello SdI, controllato sullo schema ufficiale. La fattura vale quando quel file passa dal Sistema di Interscambio: lo invii tu dal portale Fatture e Corrispettivi, via PEC o con un intermediario. Il PDF è solo una copia di cortesia.'],
+  ['Il preventivo vale come fattura?', 'No, non è un documento fiscale. Lo trasformi in fattura con un clic quando il cliente accetta. Per IVA, ritenute e diciture chiedi conferma al tuo commercialista.'],
   ['Funziona da telefono?', 'Sì, la pagina si adatta allo schermo e il PDF si scarica direttamente.'],
 ];
 
@@ -27,7 +28,7 @@ export default function Home() {
         <section className="block" id="funzioni">
           <Reveal className="block-head">
             <p className="step">Il gestionale</p>
-            <h2>Non solo un bel foglio.</h2>
+            <h2>Dal preventivo alla fattura.</h2>
           </Reveal>
           <Bento />
         </section>

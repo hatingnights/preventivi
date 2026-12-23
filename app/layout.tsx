@@ -4,8 +4,8 @@ import { Providers } from './providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'preventivi · gestionale di preventivi senza account',
-  description: 'Crea preventivi scrivendo direttamente sul foglio e scarica il PDF. Clienti, listino e stati. I dati restano nel tuo browser.',
+  title: 'preventivi · preventivi e fatture senza account',
+  description: 'Preventivi e fatture scrivendo direttamente sul foglio: PDF e XML per lo SdI, clienti, listino e scadenze. I dati restano nel tuo browser.',
 };
 
 export const viewport: Viewport = { themeColor: '#0d0c0b' };

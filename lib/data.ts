@@ -1,10 +1,13 @@
 // The saved data and the changes made to it. Everything read from storage or from a backup
 // goes through normalizeState, so the app only ever sees known fields of the right type.
-import { computeTotals, nextNumber, parseNumber } from './calc.ts';
-import type { Client, Item, Party, Profile, Quote, Service, State, Status, Template } from './types.ts';
+import { addDays, computeTotals, nextNumber, parseNumber } from './calc.ts';
+import type { Client, DocKind, Item, Party, Profile, Quote, Service, State, Status, Template } from './types.ts';
 
 export const COLORS = ['#f97316', '#2563eb', '#059669', '#7c3aed', '#e11d48', '#27272a'];
-export const STATUSES: Status[] = ['bozza', 'inviato', 'accettato', 'rifiutato'];
+export const STATUSES: Record<DocKind, Status[]> = {
+  preventivo: ['bozza', 'inviato', 'accettato', 'rifiutato'],
+  fattura: ['bozza', 'inviato', 'pagato'],
+};
 export const TEMPLATES: Template[] = ['moderno', 'classico', 'minimo'];
 
 const LOGO = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/;
@@ -22,7 +25,9 @@ const oneOf = <T extends string>(value: unknown, allowed: T[], fallback: T): T =
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const emptyItem = (): Item => ({ id: newId(), description: '', quantity: '1', price: '', vat: '22', discount: '' });
-export const emptyParty = (): Party => ({ name: '', address: '', vatId: '', email: '', phone: '' });
+export const emptyParty = (): Party => ({
+  name: '', address: '', zip: '', city: '', province: '', country: 'IT', vatId: '', taxCode: '', sdiCode: '', pec: '', email: '', phone: '',
+});
 export const emptyState = (): State => ({ profile: { ...emptyParty(), iban: '', logo: '' }, clients: [], services: [], quotes: [] });
 
 function normalizeItem(raw: unknown): Item {
@@ -39,13 +44,8 @@ function normalizeItem(raw: unknown): Item {
 
 function normalizeParty(raw: unknown): Party {
   const party = object(raw);
-  return {
-    name: text(party.name),
-    address: text(party.address),
-    vatId: text(party.vatId),
-    email: text(party.email),
-    phone: text(party.phone),
-  };
+  const empty = emptyParty();
+  return Object.fromEntries(Object.entries(empty).map(([key, fallback]) => [key, text(party[key]) || fallback])) as unknown as Party;
 }
 
 function normalizeProfile(raw: unknown): Profile {
@@ -72,18 +72,23 @@ function normalizeQuote(raw: unknown): Quote {
   const quote = object(raw);
   const items = array(quote.items, 500).map(normalizeItem);
   const color = text(quote.color);
+  const kind: DocKind = quote.kind === 'fattura' ? 'fattura' : 'preventivo';
   return {
     id: text(quote.id) || newId(),
+    kind,
     number: text(quote.number),
     date: text(quote.date),
     validDays: quote.validDays === undefined ? '30' : text(quote.validDays),
-    status: oneOf(quote.status, STATUSES, 'bozza'),
+    dueDate: text(quote.dueDate),
+    status: oneOf(quote.status, STATUSES[kind], 'bozza'),
     client: normalizeParty(quote.client),
     subject: text(quote.subject),
     items: items.length ? items : [emptyItem()],
     regime: quote.regime === 'forfettario' ? 'forfettario' : 'ordinario',
     discount: text(quote.discount),
     withholding: text(quote.withholding),
+    zeroNature: text(quote.zeroNature),
+    paymentMethod: text(quote.paymentMethod) || 'MP05',
     payment: text(quote.payment),
     notes: text(quote.notes),
     template: oneOf(quote.template, TEMPLATES, 'moderno'),
@@ -102,35 +107,45 @@ export function normalizeState(raw: unknown): State {
   };
 }
 
-const freeNumber = (state: State, today: string) =>
-  nextNumber(state.quotes.map((quote) => quote.number), Number(today.slice(0, 4)));
+// Quotes and invoices are numbered separately.
+const freeNumber = (state: State, today: string, kind: DocKind) =>
+  nextNumber(state.quotes.filter((doc) => doc.kind === kind).map((doc) => doc.number), Number(today.slice(0, 4)));
 
-// A new quote starts from the habits of the one changed last.
-export function newQuote(state: State, today: string): Quote {
+// A new document starts from the habits of the one changed last.
+export function newQuote(state: State, today: string, kind: DocKind = 'preventivo'): Quote {
   const last = [...state.quotes].sort((a, b) => b.updatedAt - a.updatedAt)[0];
   return normalizeQuote({
-    number: freeNumber(state, today),
+    kind,
+    number: freeNumber(state, today, kind),
     date: today,
+    dueDate: kind === 'fattura' ? addDays(today, 30) : '',
     regime: last?.regime,
     withholding: last?.withholding,
+    zeroNature: last?.zeroNature,
+    paymentMethod: last?.paymentMethod,
     payment: last?.payment,
     template: last?.template,
     color: last?.color,
   });
 }
 
-export function duplicateQuote(state: State, source: Quote, today: string): Quote {
+function copyAs(state: State, source: Quote, today: string, kind: DocKind): Quote {
   return {
     ...source,
     id: newId(),
-    number: freeNumber(state, today),
+    kind,
+    number: freeNumber(state, today, kind),
     date: today,
+    dueDate: kind === 'fattura' ? addDays(today, 30) : '',
     status: 'bozza',
     client: { ...source.client },
     items: source.items.map((item) => ({ ...item, id: newId() })),
     updatedAt: 0,
   };
 }
+
+export const duplicateQuote = (state: State, source: Quote, today: string) => copyAs(state, source, today, source.kind);
+export const invoiceFromQuote = (state: State, quote: Quote, today: string) => copyAs(state, quote, today, 'fattura');
 
 export const hasContent = (quote: Quote) => Boolean(quote.client.name.trim() || quote.subject.trim()
   || quote.items.some((item) => item.description.trim() || parseNumber(item.price) > 0));
@@ -143,7 +158,7 @@ export function upsert<T extends { id: string }>(list: T[], record: T): T[] {
 
 export const removeById = <T extends { id: string }>(list: T[], id: string): T[] => list.filter((other) => other.id !== id);
 
-export const makeBackup = (state: State) => JSON.stringify({ app: 'preventivi', version: 2, ...state }, null, 2);
+export const makeBackup = (state: State) => JSON.stringify({ app: 'preventivi', version: 3, ...state }, null, 2);
 
 export function parseBackup(source: string): State {
   let data: unknown;
@@ -158,22 +173,30 @@ export function parseBackup(source: string): State {
 
 export function mergeStates(mine: State, theirs: State): State {
   return {
-    profile: Object.values(theirs.profile).some(Boolean) ? theirs.profile : mine.profile,
+    profile: Object.entries(theirs.profile).some(([key, value]) => key !== 'country' && value) ? theirs.profile : mine.profile,
     clients: theirs.clients.reduce(upsert, mine.clients),
     services: theirs.services.reduce(upsert, mine.services),
     quotes: theirs.quotes.reduce(upsert, mine.quotes),
   };
 }
 
-export function stats(quotes: Quote[]) {
-  const of = (status: Status) => quotes.filter((quote) => quote.status === status);
-  const value = (status: Status) => of(status).reduce((total, quote) => total + computeTotals(quote).total, 0);
-  const decided = of('accettato').length + of('rifiutato').length;
+export const isOverdue = (doc: Quote, today: string) =>
+  doc.kind === 'fattura' && doc.status === 'inviato' && doc.dueDate !== '' && doc.dueDate < today;
+
+export function stats(docs: Quote[], today: string) {
+  const of = (kind: DocKind, status: Status) => docs.filter((doc) => doc.kind === kind && doc.status === status);
+  const sum = (list: Quote[], amount: 'total' | 'due') => list.reduce((total, doc) => total + computeTotals(doc)[amount], 0);
+  const accepted = of('preventivo', 'accettato');
+  const decided = accepted.length + of('preventivo', 'rifiutato').length;
   return {
-    accepted: value('accettato'),
-    pending: value('inviato'),
-    drafts: of('bozza').length,
-    rate: decided ? Math.round((of('accettato').length / decided) * 100) : null,
+    accepted: sum(accepted, 'total'),
+    pending: sum(of('preventivo', 'inviato'), 'total'),
+    drafts: docs.filter((doc) => doc.status === 'bozza').length,
+    rate: decided ? Math.round((accepted.length / decided) * 100) : null,
+    // For invoices what matters is the money that comes in: net of withholding.
+    paid: sum(of('fattura', 'pagato'), 'due'),
+    toCollect: sum(of('fattura', 'inviato'), 'due'),
+    overdue: docs.filter((doc) => isOverdue(doc, today)).length,
   };
 }
 

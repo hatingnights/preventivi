@@ -142,13 +142,33 @@ function ListDemo() {
   );
 }
 
+// A quote that turns into an invoice and gets its XML.
+function InvoiceDemo() {
+  const { ref, tick } = useTick(1800);
+  const invoiced = tick % 2 === 1;
+  return (
+    <div className="mini-flip" ref={ref}>
+      <motion.div className="face" animate={{ rotateY: invoiced ? 180 : 0 }} transition={{ duration: 0.7, ease: [0.3, 0.8, 0.3, 1] }}>
+        <div className="front"><b>PREVENTIVO</b><i /><i /><em>✓ accettato</em></div>
+        <div className="back"><b>FATTURA</b><i /><i /><em>2.604,70 €</em></div>
+      </motion.div>
+      <motion.span className="xml" animate={{ opacity: invoiced ? 1 : 0, x: invoiced ? 0 : -24, scale: invoiced ? 1 : 0.7 }} transition={{ delay: invoiced ? 0.45 : 0 }}>XML ✓</motion.span>
+    </div>
+  );
+}
+
 function PrivacyDemo() {
   return (
     <div className="mini-privacy">
       {[0, 1, 2].map((ring) => (
         <motion.i key={ring} animate={{ scale: [0.6, 1.9], opacity: [0.7, 0] }} transition={{ duration: 3, repeat: Infinity, delay: ring, ease: 'easeOut' }} />
       ))}
-      <motion.span animate={{ rotateY: [0, 360] }} transition={{ duration: 7, repeat: Infinity, ease: 'linear' }}>⛨</motion.span>
+      <motion.span animate={{ rotateY: [0, 360] }} transition={{ duration: 7, repeat: Infinity, ease: 'linear' }}>
+        <svg viewBox="0 0 24 24" width="66" height="66" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <rect x="4" y="10" width="16" height="11" rx="3" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2" />
+        </svg>
+      </motion.span>
     </div>
   );
 }
@@ -161,7 +181,8 @@ export function Bento() {
       <Card className="" title="Quanto è in ballo" text="La panoramica somma accettati e in attesa e calcola il tasso di accettazione."><ChartDemo /></Card>
       <Card className="" title="Tre stili, ogni colore" text="Moderno, classico o minimo, con il tuo logo in testa."><StylesDemo /></Card>
       <Card className="" title="Listino e rubrica" text="Scrivi le prime lettere e il resto si compila da solo."><ListDemo /></Card>
-      <Card className="full" title="Resta tutto da te" text="Nessun account e nessun server che riceve i tuoi dati. Per cambiare computer esporti un backup in un file."><PrivacyDemo /></Card>
+      <Card className="" title="Dal sì alla fattura" text="Un clic trasforma il preventivo in fattura, con scadenza, stato del pagamento e l’XML per lo SdI."><InvoiceDemo /></Card>
+      <Card className="" title="Resta tutto da te" text="Nessun account e nessun server che riceve i tuoi dati. Per cambiare computer esporti un backup in un file."><PrivacyDemo /></Card>
     </div>
   );
 }

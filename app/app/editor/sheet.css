@@ -1,4 +1,4 @@
-.editor { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 22px; align-items: start; }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 18px; align-items: start; }
 
 /* The desk gives the sheet a little depth. */
 .desk { min-width: 0; container-type: inline-size; }
@@ -48,6 +48,10 @@
 .meta p { padding-right: 6px; color: var(--ink-soft); font-size: 13px; }
 
 .customer { max-width: 380px; margin: 22px 0 14px; }
+.place { display: flex; gap: 2px; }
+.place input { flex: 1 1 0; }
+.place input.zip { flex: 0 0 66px; }
+.place input.short { flex: 0 0 46px; }
 .vat { display: flex; align-items: center; }
 .vat span { flex: none; padding-left: 6px; }
 .content .sheet.classico .sender .vat input { field-sizing: content; width: auto; }
@@ -142,7 +146,7 @@
 
 /* ---- the settings beside the sheet ---- */
 
-.tools { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); overflow: auto; padding: 2px; }
+.tools { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); overflow: auto; padding: 2px 8px 2px 2px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .tools fieldset { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .tools legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
 .amount-due { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -155,8 +159,8 @@
 .thumb { display: block; width: 36px; height: 48px; border-radius: 3px; background: linear-gradient(#cfcac2, #cfcac2) 6px 16px / 24px 2px no-repeat, linear-gradient(#cfcac2, #cfcac2) 6px 24px / 24px 2px no-repeat, linear-gradient(#cfcac2, #cfcac2) 6px 32px / 18px 2px no-repeat, #fff; }
 .thumb.moderno { border-top: 6px solid var(--tint); }
 .thumb.classico { background: linear-gradient(var(--tint), var(--tint)) center 8px / 18px 3px no-repeat, linear-gradient(#cfcac2, #cfcac2) 6px 22px / 24px 2px no-repeat, linear-gradient(#cfcac2, #cfcac2) 6px 30px / 24px 2px no-repeat, #fff; }
-.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.swatches button { width: 26px; height: 26px; border: 2px solid transparent; border-radius: 50%; transition: transform 0.2s; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.swatches button { width: 24px; height: 24px; border: 2px solid transparent; border-radius: 50%; transition: transform 0.2s; }
 .swatches button:hover { transform: scale(1.2); }
 .swatches button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
 .swatches input[type="color"] { width: 30px; height: 28px; padding: 0; border: 0; background: none; }

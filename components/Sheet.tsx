@@ -4,14 +4,28 @@
 import { AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { useState } from 'react';
 import { addDays, computeTotals, formatDate, formatMoney, parseNumber } from '../lib/calc';
-import { emptyItem, newId, suggest, upsert } from '../lib/data';
+import { emptyItem, emptyParty, newId, suggest, upsert } from '../lib/data';
 import { LEGAL_FLAT, totalRows } from '../lib/doc';
 import type { Client, Item, Party, Profile, Quote, Service } from '../lib/types';
 import { notify, update } from './store';
 import { AutoArea, LogoPicker, Suggest } from './ui';
+import { needsStamp, PAYMENT_METHODS } from '../lib/xml';
 
 const RATES = ['22', '10', '5', '4', '0'];
 const price = (value: string) => formatMoney(Math.round(parseNumber(value) * 100));
+const PARTY_FIELDS = Object.keys(emptyParty()).filter((key) => key !== 'name') as (keyof Party)[];
+
+// Postcode, town and province on one row: the electronic invoice wants them apart.
+function Place({ party, whose, onChange }: { party: Party; whose: string; onChange: (patch: Partial<Party>) => void }) {
+  return (
+    <div className="place">
+      <input className="zip" aria-label={`CAP ${whose}`} placeholder="CAP" inputMode="numeric" value={party.zip} onChange={(event) => onChange({ zip: event.target.value })} />
+      <input aria-label={`Comune ${whose}`} placeholder="Comune" value={party.city} onChange={(event) => onChange({ city: event.target.value })} />
+      <input className="short" aria-label={`Provincia ${whose}`} placeholder="Prov." maxLength={2} value={party.province} onChange={(event) => onChange({ province: event.target.value })} />
+      <input className="short" aria-label={`Nazione ${whose}`} placeholder="IT" maxLength={2} value={party.country} onChange={(event) => onChange({ country: event.target.value })} />
+    </div>
+  );
+}
 
 interface SheetProps {
   quote: Quote;
@@ -89,12 +103,13 @@ function Line({ item, amount, flat, services, onChange, onRemove }: LineProps) {
 export function Sheet({ quote, profile, clients, services, onChange, onProfile }: SheetProps) {
   const [picking, setPicking] = useState(false);
   const flat = quote.regime === 'forfettario';
+  const invoice = quote.kind === 'fattura';
   const totals = computeTotals(quote);
   const days = parseNumber(quote.validDays);
   const client = quote.client;
   const setClient = (patch: Partial<Party>) => onChange({ client: { ...client, ...patch } });
   const saved = clients.find((other) => other.name.trim().toLowerCase() === client.name.trim().toLowerCase());
-  const unchanged = saved && (['address', 'vatId', 'email', 'phone'] as const).every((key) => saved[key] === client[key]);
+  const unchanged = saved && PARTY_FIELDS.every((key) => saved[key] === client[key]);
 
   const keepClient = () => {
     update((s) => ({ ...s, clients: upsert(s.clients, { ...client, id: saved?.id ?? newId(), name: client.name.trim() }) }));
@@ -110,22 +125,26 @@ export function Sheet({ quote, profile, clients, services, onChange, onProfile }
   };
 
   return (
-    <article className={`sheet ${quote.template}${flat ? ' flat' : ''}`} style={{ '--tint': quote.color } as never} aria-label="Preventivo">
+    <article className={`sheet ${quote.template}${flat ? ' flat' : ''}`} style={{ '--tint': quote.color } as never} aria-label={invoice ? 'Fattura' : 'Preventivo'}>
       <header className="sheet-head">
         <div className="sender">
           <LogoPicker logo={profile.logo} onChange={(logo) => onProfile({ logo })} />
           <input className="strong" aria-label="Il tuo nome" placeholder="La tua attività" value={profile.name} onChange={(event) => onProfile({ name: event.target.value })} />
-          <AutoArea aria-label="Il tuo indirizzo" placeholder="Indirizzo" value={profile.address} onChange={(event) => onProfile({ address: event.target.value })} />
-          <div className="vat">{profile.vatId ? <span>P.IVA / C.F.</span> : null}<input aria-label="La tua partita IVA" placeholder="P.IVA / Codice fiscale" value={profile.vatId} onChange={(event) => onProfile({ vatId: event.target.value })} /></div>
+          <AutoArea aria-label="Il tuo indirizzo" placeholder="Via e numero" value={profile.address} onChange={(event) => onProfile({ address: event.target.value })} />
+          <Place party={profile} whose="tuo" onChange={onProfile} />
+          <div className="vat">{profile.vatId ? <span>P.IVA / C.F.</span> : null}<input aria-label="La tua partita IVA" placeholder="Partita IVA" value={profile.vatId} onChange={(event) => onProfile({ vatId: event.target.value })} /></div>
+          <input aria-label="Il tuo codice fiscale" placeholder="Codice fiscale" value={profile.taxCode} onChange={(event) => onProfile({ taxCode: event.target.value })} />
           <input aria-label="La tua email" placeholder="Email" value={profile.email} onChange={(event) => onProfile({ email: event.target.value })} />
           <input aria-label="Il tuo telefono" placeholder="Telefono" value={profile.phone} onChange={(event) => onProfile({ phone: event.target.value })} />
         </div>
         <div className="meta">
-          <h2>Preventivo</h2>
+          <h2>{invoice ? 'Fattura' : 'Preventivo'}</h2>
           <label><span>n.</span><input className="strong" aria-label="Numero" value={quote.number} onChange={(event) => onChange({ number: event.target.value })} /></label>
           <label><span>Data</span><input type="date" aria-label="Data" value={quote.date} onChange={(event) => onChange({ date: event.target.value })} /></label>
-          <label><span>Valido (giorni)</span><input className="short" inputMode="numeric" aria-label="Validità in giorni" value={quote.validDays} onChange={(event) => onChange({ validDays: event.target.value })} /></label>
-          {days && quote.date ? <p>fino al {formatDate(addDays(quote.date, days))}</p> : null}
+          {invoice
+            ? <label><span>Scadenza</span><input type="date" aria-label="Scadenza" value={quote.dueDate} onChange={(event) => onChange({ dueDate: event.target.value })} /></label>
+            : <label><span>Valido (giorni)</span><input className="short" inputMode="numeric" aria-label="Validità in giorni" value={quote.validDays} onChange={(event) => onChange({ validDays: event.target.value })} /></label>}
+          {!invoice && days && quote.date ? <p>fino al {formatDate(addDays(quote.date, days))}</p> : null}
         </div>
       </header>
 
@@ -140,10 +159,18 @@ export function Sheet({ quote, profile, clients, services, onChange, onProfile }
           options={suggest(clients, client.name, (other) => other.name)}
           label={(other) => other.name}
           hint={(other) => other.address}
-          onPick={(other) => onChange({ client: { name: other.name, address: other.address, vatId: other.vatId, email: other.email, phone: other.phone } })}
+          onPick={({ id, ...party }) => onChange({ client: party })}
         />
-        <AutoArea aria-label="Indirizzo del cliente" placeholder="Indirizzo" value={client.address} onChange={(event) => setClient({ address: event.target.value })} />
-        <div className="vat">{client.vatId ? <span>P.IVA / C.F.</span> : null}<input aria-label="Partita IVA del cliente" placeholder="P.IVA / Codice fiscale" value={client.vatId} onChange={(event) => setClient({ vatId: event.target.value })} /></div>
+        <AutoArea aria-label="Indirizzo del cliente" placeholder="Via e numero" value={client.address} onChange={(event) => setClient({ address: event.target.value })} />
+        <Place party={client} whose="del cliente" onChange={setClient} />
+        <div className="vat">{client.vatId ? <span>P.IVA / C.F.</span> : null}<input aria-label="Partita IVA del cliente" placeholder="Partita IVA" value={client.vatId} onChange={(event) => setClient({ vatId: event.target.value })} /></div>
+        <input aria-label="Codice fiscale del cliente" placeholder="Codice fiscale" value={client.taxCode} onChange={(event) => setClient({ taxCode: event.target.value })} />
+        {invoice ? (
+          <div className="place">
+            <input aria-label="Codice destinatario" placeholder="Codice SdI" maxLength={7} value={client.sdiCode} onChange={(event) => setClient({ sdiCode: event.target.value })} />
+            <input aria-label="PEC del cliente" placeholder="PEC" value={client.pec} onChange={(event) => setClient({ pec: event.target.value })} />
+          </div>
+        ) : null}
         <input aria-label="Email del cliente" placeholder="Email" value={client.email} onChange={(event) => setClient({ email: event.target.value })} />
         <input aria-label="Telefono del cliente" placeholder="Telefono" value={client.phone} onChange={(event) => setClient({ phone: event.target.value })} />
         {client.name.trim() && !unchanged
@@ -206,11 +233,23 @@ export function Sheet({ quote, profile, clients, services, onChange, onProfile }
 
       {flat ? <p className="legal">{LEGAL_FLAT}</p> : null}
 
+      {invoice ? (
+        <label className="subject"><span>Modalità:</span>
+          <select value={quote.paymentMethod} onChange={(event) => onChange({ paymentMethod: event.target.value })}>
+            {Object.entries(PAYMENT_METHODS).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+      ) : null}
       <label className="subject"><span>Pagamento:</span><input placeholder="Es. 50% alla conferma, saldo alla consegna" value={quote.payment} onChange={(event) => onChange({ payment: event.target.value })} /></label>
       <label className="subject"><span>IBAN:</span><input placeholder="Il tuo IBAN" value={profile.iban} onChange={(event) => onProfile({ iban: event.target.value })} /></label>
       <AutoArea className="notes" aria-label="Note" placeholder="Note per il cliente" value={quote.notes} onChange={(event) => onChange({ notes: event.target.value })} />
 
-      <div className="signature">Per accettazione (data e firma)</div>
+      {invoice ? (
+        <>
+          {needsStamp(quote) ? <p className="legal">Imposta di bollo di 2,00 € assolta in modo virtuale.</p> : null}
+          <p className="legal">Copia di cortesia: la fattura valida ai fini fiscali è il file XML trasmesso al Sistema di Interscambio.</p>
+        </>
+      ) : <div className="signature">Per accettazione (data e firma)</div>}
     </article>
   );
 }

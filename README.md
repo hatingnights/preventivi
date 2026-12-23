@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=28&duration=3500&pause=1200&color=F97316&center=true&vCenter=true&width=700&lines=preventivi.;Scrivi+sul+foglio%2C+scarica+il+PDF.;I+dati+restano+nel+tuo+browser." />
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=28&duration=3500&pause=1200&color=F97316&center=true&vCenter=true&width=700&lines=preventivi.;Dal+preventivo+alla+fattura.;I+dati+restano+nel+tuo+browser." />
 
 <p>
   <img src="https://img.shields.io/badge/Next.js-16-F97316?style=flat-square" />
@@ -14,7 +14,7 @@
 
 ## Panoramica
 
-**preventivi** è un gestionale di preventivi che gira tutto nel browser. La home è un film 3D che avanza mentre scorri; dietro c'è un'applicazione con editor, archivio, rubrica clienti e listino. Non c'è registrazione, non c'è database e la pagina non invia i tuoi dati a nessuno.
+**preventivi** è un gestionale di preventivi e fatture che gira tutto nel browser. La home è un film 3D che avanza mentre scorri; dietro c'è un'applicazione con editor, fatture, rubrica clienti e listino. Non c'è registrazione, non c'è database e la pagina non invia i tuoi dati a nessuno.
 
 ![La home](docs/home.png)
 
@@ -22,21 +22,42 @@
 
 ![L'editor: si scrive direttamente sul foglio](docs/editor.png)
 
+![Una fattura, con il suo XML per lo SdI](docs/fattura.png)
+
 ![La panoramica](docs/panoramica.png)
 
 <br />
 
 ## Funzioni
 
-- **Editor sul foglio:** clicchi e scrivi dove serve, le voci si riordinano trascinandole
-- **PDF con un clic**, con testo selezionabile, in tre stili e con il colore che vuoi
-- **Stati** (bozza, inviato, accettato, rifiutato) e totali nella panoramica
-- **Rubrica clienti** e **listino** con completamento mentre scrivi
-- IVA ordinaria (aliquote diverse sulla stessa offerta) o regime forfettario
+**Preventivi e fatture**
+- Editor sul foglio: clicchi e scrivi dove serve, le voci si riordinano trascinandole
+- Da preventivo accettato a fattura con un clic
+- PDF con testo selezionabile, in tre stili e con il colore che vuoi
+- IVA ordinaria (aliquote diverse sullo stesso documento) o regime forfettario
 - Sconto per voce e sul totale, ritenuta d'acconto
-- Numerazione automatica per anno (`2026/001`) e data di validità
+- Numerazione separata per preventivi e fatture, che riparte ogni anno
+
+**Fattura elettronica**
+- File XML in formato FatturaPA (`FPR12`), per clienti con partita IVA, privati ed esteri
+- Elenco di quello che manca prima di poter scaricare il file
+- Bollo virtuale da 2 € sopra 77,47 € non soggetti a IVA
+
+**Gestione**
+- Stati (bozza, inviato, accettato, pagato), scadenze e fatture scadute
+- Totali accettati, in attesa, incassati e da incassare
+- Rubrica clienti e listino con completamento mentre scrivi
 - Esporta e importa un backup in un file `.json`
-- **Home in 3D** con Three.js: tutti gli oggetti e le immagini sono disegnati dal codice, senza file da scaricare
+
+<br />
+
+## Fattura elettronica: cosa sapere
+
+In Italia la fattura vale quando il file XML passa dal **Sistema di Interscambio (SdI)**. Il sito crea il file, **l'invio resta a te**: dal portale *Fatture e Corrispettivi* dell'Agenzia delle Entrate, via PEC o tramite un intermediario. Il PDF è solo una copia di cortesia.
+
+I file di prova sono stati validati contro gli schemi ufficiali `v1.2.3` e `v1.2.4` (in vigore dall'11 gennaio 2027). I controlli che lo SdI fa dopo lo schema **non sono stati provati con un invio reale**: controlla l'esito delle prime fatture.
+
+Non sono gestiti: fatture alla Pubblica Amministrazione, note di credito, cassa previdenziale, rivalsa INPS, pagamenti a rate, bollo addebitato al cliente e firma digitale. La conservazione delle fatture per i termini di legge non la fa il sito.
 
 <br />
 
@@ -73,10 +94,10 @@ Su **Vercel**: *Add New → Project*, importa il repository e premi *Deploy*. Ne
 - I dati sono salvati nel `localStorage` di quel browser. Se cancelli i dati di navigazione li perdi: **esporta un backup** ogni tanto.
 - Non c'è sincronizzazione tra dispositivi: per spostarti usa esporta e importa.
 - Il file di backup contiene i dati tuoi e dei tuoi clienti: conservalo con cura.
-- Il PDF usa i font standard, pensati per le lingue dell'Europa occidentale: emoji e altri alfabeti non compaiono correttamente.
+- Il PDF e l'XML usano i caratteri dell'Europa occidentale: emoji e altri alfabeti non compaiono.
 - La home ha bisogno di WebGL. Scarica circa 230 KB di codice all'apertura e altri 310 KB per il 3D; sugli schermi piccoli gli effetti sono ridotti.
 - Le animazioni sono sempre attive, anche se il sistema chiede di ridurre il movimento.
-- Un preventivo non è un documento fiscale. Per IVA, ritenute e diciture verifica con il tuo commercialista. Cassa previdenziale e rivalsa INPS non sono gestite.
+- Per IVA, ritenute, nature e diciture verifica con il tuo commercialista.
 
 <br />
 
@@ -84,9 +105,9 @@ Su **Vercel**: *Add New → Project*, importa il repository e premi *Deploy*. Ne
 
 ```
 app/              le pagine: home e gestionale (app/app/)
-components/       editor sul foglio, menu, controlli, salvataggio
+components/       editor sul foglio, liste, menu, controlli, salvataggio
 components/film/  la scena 3D della home
-lib/              calcoli, dati, contenuto del preventivo, PDF e regia del film
+lib/              calcoli, dati, contenuto del documento, PDF, XML e regia del film
 test/             test di lib/
 ```
 

@@ -3,6 +3,7 @@
 // Things that touch files: the PDF, the backup and the logo.
 import { describeQuote } from '../lib/doc';
 import type { Profile, Quote } from '../lib/types';
+import { invoiceXml, xmlFileName } from '../lib/xml';
 
 export function today() {
   const now = new Date();
@@ -23,11 +24,18 @@ export function save(name: string, blob: Blob) {
 export async function downloadPdf(quote: Quote, profile: Profile) {
   const [{ pdf }, { quotePdf }] = await Promise.all([import('@react-pdf/renderer'), import('../lib/pdf')]);
   const blob = await pdf(quotePdf(describeQuote(quote, profile))).toBlob();
-  const name = ['Preventivo', quote.number.replace(/\//g, '-'), quote.client.name]
+  const name = [quote.kind === 'fattura' ? 'Fattura' : 'Preventivo', quote.number.replace(/\//g, '-'), quote.client.name]
     .filter(Boolean)
     .join(' ')
     .replace(/[\\/:*?"<>|]/g, '');
   save(`${name}.pdf`, blob);
+}
+
+// The SdI refuses a file name it has already seen, so each download gets a new one.
+export function downloadXml(invoice: Quote, profile: Profile) {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const progressive = Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => letters[n % letters.length]).join('');
+  save(xmlFileName(profile, progressive), new Blob([invoiceXml(invoice, profile, progressive)], { type: 'application/xml' }));
 }
 
 // The logo is shrunk and stored as PNG: browser storage is small and the PDF reads PNG.

@@ -58,7 +58,7 @@ export function quotePdf(doc: QuoteDocument) {
   // Totals and signature stay together, unless long notes would not fit on one page.
   const together = doc.notes.length + doc.payment.length < 800;
 
-  return h(Document, { title: `Preventivo ${doc.number}`, author: doc.fromName, language: 'it-IT' },
+  return h(Document, { title: `${doc.title} ${doc.number}`, author: doc.fromName, language: 'it-IT' },
     h(Page, { size: 'A4', style: s.page },
       h(View, { style: s.band, fixed: true }),
       h(View, { style: s.head },
@@ -67,10 +67,11 @@ export function quotePdf(doc: QuoteDocument) {
           doc.fromName ? h(Text, { style: s.strong }, doc.fromName) : null,
           ...lines(doc.from)),
         h(View, { style: s.meta },
-          h(Text, { style: s.title }, 'PREVENTIVO'),
+          h(Text, { style: s.title }, doc.title.toUpperCase()),
           h(Text, { style: s.strong }, `n. ${doc.number}`),
           doc.date ? h(Text, null, `Data: ${doc.date}`) : null,
-          doc.validUntil ? h(Text, null, `Valido fino al ${doc.validUntil}`) : null)),
+          doc.validUntil ? h(Text, null, `Valido fino al ${doc.validUntil}`) : null,
+          doc.dueDate ? h(Text, null, `Scadenza: ${doc.dueDate}`) : null)),
       h(View, { style: s.customer },
         h(Text, { style: s.label }, 'CLIENTE'),
         doc.toName ? h(Text, { style: s.strong }, doc.toName) : null,
@@ -86,9 +87,11 @@ export function quotePdf(doc: QuoteDocument) {
         ...doc.totals.map((row) => h(View, { key: row.label, style: row.strong ? s.grand : s.total },
           h(Text, null, row.label), h(Text, null, row.value)))),
       doc.legal ? h(Text, { style: s.legal }, doc.legal) : null,
-      doc.payment || doc.iban ? h(View, { style: s.block, wrap: false },
+      doc.payment || doc.iban || doc.paymentMethod ? h(View, { style: s.block, wrap: false },
+        doc.paymentMethod ? h(Text, null, `Modalità di pagamento: ${doc.paymentMethod}`) : null,
         doc.payment ? h(Text, null, `Pagamento: ${doc.payment}`) : null,
         doc.iban ? h(Text, null, `IBAN: ${doc.iban}`) : null) : null,
       doc.notes ? h(Text, { style: s.block }, doc.notes) : null,
-      h(View, { style: s.signature, wrap: false }, h(Text, null, 'Per accettazione (data e firma)')))));
+      ...doc.notices.map((notice) => h(Text, { key: notice, style: s.legal }, notice)),
+      doc.signature ? h(View, { style: s.signature, wrap: false }, h(Text, null, 'Per accettazione (data e firma)')) : null)));
 }

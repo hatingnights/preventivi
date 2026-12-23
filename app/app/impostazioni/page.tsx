@@ -10,8 +10,13 @@ import type { Profile } from '../../../lib/types';
 
 const FIELDS = [
   ['name', 'Nome o ragione sociale'],
-  ['address', 'Indirizzo'],
-  ['vatId', 'P.IVA / Codice fiscale'],
+  ['address', 'Via e numero'],
+  ['zip', 'CAP'],
+  ['city', 'Comune'],
+  ['province', 'Provincia'],
+  ['country', 'Nazione'],
+  ['vatId', 'Partita IVA'],
+  ['taxCode', 'Codice fiscale'],
   ['email', 'Email'],
   ['phone', 'Telefono'],
   ['iban', 'IBAN'],

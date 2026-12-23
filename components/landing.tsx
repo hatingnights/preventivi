@@ -39,7 +39,7 @@ export function Reveal({ children, delay = 0, className }: { children: ReactNode
   );
 }
 
-const WORDS = ['Scrivi', 'Scarica', 'Invia', 'Accettato'];
+const WORDS = ['Scrivi', 'Invia', 'Accettato', 'Fattura'];
 
 function Track({ reverse }: { reverse?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
